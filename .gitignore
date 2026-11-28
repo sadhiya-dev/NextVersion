@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# .NET build output
+bin/
+obj/
+
+# IDE files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db
