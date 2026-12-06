@@ -2,10 +2,15 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarMenuButton,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/hooks/use-auth";
+import { useTranslations } from "@/i18n";
+import { LogOutIcon } from "@/icons";
+import { getApiErrorMessage } from "@/services/auth-api";
 import { useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { navItems, othersItems, supportItems } from "./data";
 import AppSidebarHeader from "./sidebar-header";
 import SidebarNavGroup from "./sidebar-nav-group";
@@ -39,6 +44,12 @@ const findMatchingSubmenu = (path: string) => {
 export default function AppSidebar() {
   const { open, isMobile, isHovered } = useSidebar();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { status, user, signOut } = useAuth();
+  const authT = useTranslations("auth");
+  const userT = useTranslations("userDropdown");
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const showContent = open || isHovered || isMobile;
 
@@ -66,12 +77,39 @@ export default function AppSidebar() {
     });
   };
 
+  const handleSignOut = async () => {
+    if (isLoggingOut) return;
+
+    setLogoutError(null);
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      await navigate("/signin", { replace: true });
+    } catch (error) {
+      setLogoutError(getApiErrorMessage(error, authT("logoutFailed")));
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   const activeSections = menuSections.filter(
     (section) => section.items.length > 0,
   );
 
   return (
-    <Sidebar side="left" collapsible="icon">
+    <Sidebar
+      side="left"
+      collapsible="icon"
+      innerClassName="text-violet-950"
+      innerStyle={{
+        backgroundColor: "#d9c5ff",
+        backgroundImage:
+          'linear-gradient(to bottom, #f3edff 0%, #e8dcff 54%, #d9c5ff 72%, rgba(217, 197, 255, 0.92) 80%, rgba(217, 197, 255, 0.28) 100%), url("/images/NextVersion-Sidebar-Mountain.png")',
+        backgroundPosition: "center bottom",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "100% 100%, auto 28%",
+      }}
+    >
       <AppSidebarHeader showContent={showContent} />
 
       <SidebarContent className="overflow-y-auto px-3 duration-300 ease-linear">
@@ -92,19 +130,33 @@ export default function AppSidebar() {
           </div>
         </nav>
       </SidebarContent>
-      <SidebarFooter
-        aria-hidden="true"
-        className="relative mt-auto w-full shrink-0 overflow-hidden p-0 group-data-[collapsible=icon]/sidebar:hidden"
-        style={{
-          backgroundImage: 'url("/images/NextVersion-Sidebar-Mountain.png")',
-          backgroundPosition: "center bottom",
-          backgroundRepeat: "no-repeat",
-          backgroundSize: "cover",
-          height: "min(35vh, max(0px, calc(100svh - 22rem)))",
-        }}
-      >
-        <div className="absolute inset-x-0 top-0 h-3/4 bg-gradient-to-b from-white via-white/80 to-transparent dark:from-gray-900 dark:via-gray-900/80" />
-      </SidebarFooter>
+      {status === "authenticated" && user && (
+        <SidebarFooter className="mt-auto border-t border-violet-300/60 px-3 pt-3 pb-4">
+          <SidebarMenuButton
+            size="lg"
+            onClick={handleSignOut}
+            disabled={isLoggingOut}
+            aria-label={isLoggingOut ? authT("signingOut") : userT("signOut")}
+            tooltip={logoutError ?? userT("signOut")}
+            className="text-red-700 hover:bg-red-100/80 hover:text-red-800 focus-visible:ring-red-500/40"
+          >
+            <LogOutIcon aria-hidden="true" />
+            {showContent && (
+              <span>
+                {isLoggingOut ? authT("signingOut") : userT("signOut")}
+              </span>
+            )}
+          </SidebarMenuButton>
+          {logoutError && showContent && (
+            <p
+              role="alert"
+              className="px-2 pt-1 text-xs leading-5 text-red-700"
+            >
+              {logoutError}
+            </p>
+          )}
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

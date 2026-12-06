@@ -8,10 +8,36 @@ coverage/
 .env
 .env.*
 !.env.example
+secrets.json
+secrets.*.json
+*.secrets.json
+*.credentials
+*.credentials.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
 
 # .NET build output
 bin/
 obj/
+
+# Local database files and backups
+*.mdf
+*.ndf
+*.ldf
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.bak
+*.trn
+*.bacpac
 
 # IDE files
 .vscode/*

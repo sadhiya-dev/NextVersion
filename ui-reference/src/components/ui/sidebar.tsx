@@ -175,11 +175,15 @@ function Sidebar({
   className,
   children,
   dir,
+  innerClassName,
+  innerStyle,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  innerClassName?: string;
+  innerStyle?: React.CSSProperties;
 }) {
   const {
     isMobile,
@@ -217,10 +221,14 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) border-e border-gray-200 bg-white p-0 text-gray-900 dark:border-gray-800 dark:bg-gray-900 [&>button]:hidden"
+          className={cn(
+            "w-(--sidebar-width) border-e border-violet-200/70 bg-gradient-to-b from-[#f3edff] via-[#e8dcff] to-[#d9c5ff] p-0 text-violet-950 [&>button]:hidden",
+            innerClassName,
+          )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
+              ...innerStyle,
             } as React.CSSProperties
           }
           side={side}
@@ -277,7 +285,11 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-white text-gray-900 group-data-[variant=floating]/sidebar:rounded-lg group-data-[variant=floating]/sidebar:shadow-sm group-data-[variant=floating]/sidebar:ring-1 group-data-[variant=floating]/sidebar:ring-gray-200 dark:bg-gray-900 dark:group-data-[variant=floating]/sidebar:ring-gray-800"
+          className={cn(
+            "flex size-full flex-col bg-gradient-to-b from-[#f3edff] via-[#e8dcff] to-[#d9c5ff] text-violet-950 group-data-[variant=floating]/sidebar:rounded-lg group-data-[variant=floating]/sidebar:shadow-sm group-data-[variant=floating]/sidebar:ring-1 group-data-[variant=floating]/sidebar:ring-violet-200",
+            innerClassName,
+          )}
+          style={innerStyle}
         >
           {children}
         </div>

@@ -2,19 +2,25 @@ import {
   emptyProductivityData,
   type Goal,
   type GoalInput,
+  type GoalMilestone,
   type Habit,
   type HabitInput,
   type ProductivityData,
   type Task,
   type TaskInput,
   categories,
+  goalCategories,
 } from "@/features/productivity/types";
-import { dateKey } from "@/features/productivity/dates";
+import { dateKey, isHabitScheduledOn } from "@/features/productivity/dates";
+import { useAuth } from "@/hooks/use-auth";
+import { useTranslations } from "@/i18n";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProductivityContext } from "./productivity-context";
 
-const STORAGE_KEY = "nextversion.productivity.v1";
+const GUEST_STORAGE_KEY = "nextversion:guest:productivity:v1";
+// The former unscoped key has no owner ID, so it remains untouched and is never imported into an account or guest scope.
 const validCategories = new Set<string>(categories);
+const validGoalCategories = new Set<string>(goalCategories);
 const validPriorities = new Set(["Low", "Medium", "High"]);
 
 function isDateKey(value: unknown): value is string {
@@ -27,6 +33,29 @@ function isDateKey(value: unknown): value is string {
     parsed.getUTCFullYear() === year &&
     parsed.getUTCMonth() === month - 1 &&
     parsed.getUTCDate() === day
+  );
+}
+
+function isWeekdayList(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (day: unknown) =>
+        typeof day === "number" &&
+        Number.isInteger(day) &&
+        day >= 0 &&
+        day <= 6,
+    )
+  );
+}
+
+function isGoalMilestone(value: unknown): value is GoalMilestone {
+  if (!value || typeof value !== "object") return false;
+  const milestone = value as Record<string, unknown>;
+  return (
+    typeof milestone.id === "string" &&
+    typeof milestone.title === "string" &&
+    typeof milestone.completed === "boolean"
   );
 }
 
@@ -45,7 +74,17 @@ function isProductivityData(value: unknown): value is ProductivityData {
         validCategories.has(item.category) &&
         isDateKey(item.createdAt) &&
         Array.isArray(item.completions) &&
-        item.completions.every(isDateKey),
+        item.completions.every(isDateKey) &&
+        (item.frequency === undefined ||
+          item.frequency === "daily" ||
+          item.frequency === "selected") &&
+        (item.frequency === "selected"
+          ? isWeekdayList(item.weekdays) && item.weekdays.length > 0
+          : item.weekdays === undefined || isWeekdayList(item.weekdays)) &&
+        (item.color === undefined ||
+          (typeof item.color === "string" &&
+            /^#[0-9a-f]{6}$/i.test(item.color))) &&
+        (item.icon === undefined || typeof item.icon === "string"),
     ) &&
     Array.isArray(candidate.tasks) &&
     candidate.tasks.every(
@@ -56,6 +95,9 @@ function isProductivityData(value: unknown): value is ProductivityData {
         typeof item.title === "string" &&
         typeof item.description === "string" &&
         isDateKey(item.dueDate) &&
+        (item.reminderTime === undefined ||
+          (typeof item.reminderTime === "string" &&
+            /^([01]\d|2[0-3]):[0-5]\d$/.test(item.reminderTime))) &&
         validPriorities.has(item.priority) &&
         validCategories.has(item.category) &&
         (item.completedAt === undefined || isDateKey(item.completedAt)),
@@ -68,12 +110,24 @@ function isProductivityData(value: unknown): value is ProductivityData {
         typeof item.id === "string" &&
         typeof item.title === "string" &&
         typeof item.description === "string" &&
-        validCategories.has(item.category) &&
+        validGoalCategories.has(item.category) &&
+        (item.startDate === undefined || isDateKey(item.startDate)) &&
         isDateKey(item.targetDate) &&
         typeof item.progress === "number" &&
         Number.isFinite(item.progress) &&
         item.progress >= 0 &&
         item.progress <= 100 &&
+        (item.targetValue === undefined ||
+          (typeof item.targetValue === "number" &&
+            Number.isFinite(item.targetValue) &&
+            item.targetValue > 0)) &&
+        (item.currentValue === undefined ||
+          (typeof item.currentValue === "number" &&
+            Number.isFinite(item.currentValue) &&
+            item.currentValue >= 0)) &&
+        (item.milestones === undefined ||
+          (Array.isArray(item.milestones) &&
+            item.milestones.every(isGoalMilestone))) &&
         isDateKey(item.createdAt),
     )
   );
@@ -86,12 +140,12 @@ function createId(): string {
   );
 }
 
-function loadData(): {
+function loadData(storageKey: string): {
   data: ProductivityData;
   error: "invalid" | "load" | null;
 } {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(storageKey);
     if (!stored) return { data: emptyProductivityData, error: null };
     const parsed: unknown = JSON.parse(stored);
     if (!isProductivityData(parsed)) {
@@ -111,7 +165,59 @@ function loadData(): {
 }
 
 export function ProductivityProvider({ children }: { children: ReactNode }) {
-  const [loaded] = useState(loadData);
+  const { status, user } = useAuth();
+  const t = useTranslations("auth");
+
+  if (status === "loading") {
+    return (
+      <div
+        role="status"
+        className="flex min-h-dvh items-center justify-center px-4 text-sm text-violet-900"
+      >
+        {t("checkingSession")}
+      </div>
+    );
+  }
+
+  if (status === "authenticated") {
+    const userId = user?.userId.trim();
+    if (!userId) {
+      return (
+        <div
+          role="alert"
+          className="flex min-h-dvh items-center justify-center px-4 text-sm text-violet-900"
+        >
+          {t("sessionUnavailable")}
+        </div>
+      );
+    }
+
+    const storageKey = `nextversion:user:${encodeURIComponent(userId)}:productivity:v1`;
+    return (
+      <ScopedProductivityProvider key={storageKey} storageKey={storageKey}>
+        {children}
+      </ScopedProductivityProvider>
+    );
+  }
+
+  return (
+    <ScopedProductivityProvider
+      key={GUEST_STORAGE_KEY}
+      storageKey={GUEST_STORAGE_KEY}
+    >
+      {children}
+    </ScopedProductivityProvider>
+  );
+}
+
+function ScopedProductivityProvider({
+  children,
+  storageKey,
+}: {
+  children: ReactNode;
+  storageKey: string;
+}) {
+  const [loaded] = useState(() => loadData(storageKey));
   const [data, setData] = useState(loaded.data);
   const dataRef = useRef(loaded.data);
   const [storageError, setStorageError] = useState<
@@ -125,7 +231,7 @@ export function ProductivityProvider({ children }: { children: ReactNode }) {
       setData(next);
       if (loaded.error) return;
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
         setStorageError(null);
       } catch (error) {
         console.error(
@@ -135,7 +241,7 @@ export function ProductivityProvider({ children }: { children: ReactNode }) {
         setStorageError("save");
       }
     },
-    [loaded.error],
+    [loaded.error, storageKey],
   );
 
   const addHabit = useCallback(
@@ -178,17 +284,25 @@ export function ProductivityProvider({ children }: { children: ReactNode }) {
 
   const toggleHabitCompletion = useCallback(
     (id: string, day = dateKey(new Date())) => {
+      if (!isDateKey(day) || day > dateKey(new Date())) return;
+      const date = new Date(`${day}T12:00:00`);
       commit((current) => ({
         ...current,
-        habits: current.habits.map((habit) => ({
-          ...habit,
-          completions:
-            habit.id !== id
-              ? habit.completions
-              : habit.completions.includes(day)
-                ? habit.completions.filter((completion) => completion !== day)
-                : [...habit.completions, day].sort(),
-        })),
+        habits: current.habits.map((habit) => {
+          if (
+            habit.id !== id ||
+            day < habit.createdAt ||
+            !isHabitScheduledOn(habit, date)
+          ) {
+            return habit;
+          }
+          return {
+            ...habit,
+            completions: habit.completions.includes(day)
+              ? habit.completions.filter((completion) => completion !== day)
+              : [...habit.completions, day].sort(),
+          };
+        }),
       }));
     },
     [commit],

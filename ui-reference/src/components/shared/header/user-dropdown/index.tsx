@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { useChangeLocale, useLocale, useTranslations } from "@/i18n";
+import { useAuth } from "@/hooks/use-auth";
 import { getLanguage, languages } from "@/i18n/languages";
 import type { Locale } from "@/i18n/routing";
 import {
@@ -27,18 +28,40 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 export default function UserDropdown() {
   const t = useTranslations("userDropdown");
+  const authT = useTranslations("auth");
   const locale = useLocale() as Locale;
   const navigate = useNavigate();
   const changeLocale = useChangeLocale();
+  const { user, status, signOut } = useAuth();
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const currentLang = getLanguage(locale);
   const CurrentFlagIcon = currentLang.FlagIcon;
+  const displayName =
+    status === "loading"
+      ? authT("checkingSession")
+      : (user?.email ?? authT("guest"));
 
-  const handleSelectLanguage = (id: Locale) => {
-    changeLocale(id);
-    navigate(pathname, { replace: true });
+  const handleSelectLanguage = async (id: Locale) => {
+    await changeLocale(id);
+    await navigate(pathname, { replace: true });
+  };
+
+  const handleSignOut = async () => {
+    setLogoutError(false);
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      setIsOpen(false);
+      await navigate("/signin", { replace: true });
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -48,7 +71,9 @@ export default function UserDropdown() {
           <img src="/images/user/owner.png" alt="User" className="size-11" />
         </span>
 
-        <span className="me-1 block text-sm font-medium">Musharof</span>
+        <span className="me-1 block max-w-36 truncate text-sm font-medium">
+          {displayName}
+        </span>
 
         <ChevronDownIcon
           className={cn(
@@ -61,10 +86,13 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
           <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            Musharof Chowdhury
+            {displayName}
           </span>
           <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            randomuser@pimjo.com
+            {user?.email ??
+              (status === "loading"
+                ? authT("checkingSession")
+                : authT("guestAccess"))}
           </span>
         </div>
 
@@ -147,10 +175,30 @@ export default function UserDropdown() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem variant="destructive" render={<Link to="/signin" />}>
-          <LogOutIcon />
-          {t("signOut")}
-        </DropdownMenuItem>
+        {logoutError && (
+          <p
+            role="alert"
+            className="px-3 py-2 text-xs text-red-600 dark:text-red-400"
+          >
+            {authT("logoutFailed")}
+          </p>
+        )}
+
+        {status === "loading" ? null : user ? (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={handleSignOut}
+            disabled={isLoggingOut}
+          >
+            <LogOutIcon />
+            {isLoggingOut ? authT("signingOut") : t("signOut")}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem render={<Link to="/signin" />}>
+            <LogOutIcon />
+            {authT("signIn")}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

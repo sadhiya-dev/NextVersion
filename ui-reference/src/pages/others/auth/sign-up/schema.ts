@@ -1,23 +1,24 @@
 import { z } from "zod";
+import type { Translator } from "@/i18n";
 
-export const signUpSchema = z
-  .object({
-    fname: z.string().trim().min(1, "First name is required"),
-    lname: z.string().trim().min(1, "Last name is required"),
+export const createSignUpSchema = (t: Translator) =>
+  z.object({
     email: z
       .string()
       .trim()
-      .min(1, "Email is required")
-      .email("Please enter a valid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+      .min(1, t("emailRequired"))
+      .email(t("invalidEmail")),
+    password: z
+      .string()
+      .min(12, t("passwordMinLength"))
+      .max(128, t("passwordMaxLength"))
+      .regex(/[A-Z]/, t("passwordUppercase"))
+      .regex(/[a-z]/, t("passwordLowercase"))
+      .regex(/[0-9]/, t("passwordNumber"))
+      .regex(/[^A-Za-z0-9]/, t("passwordSpecial")),
     terms: z.boolean().refine((val) => val === true, {
-      message: "You must agree to the Terms and Conditions",
+      message: t("termsRequired"),
     }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
   });
 
-export type SignUpFormData = z.infer<typeof signUpSchema>;
+export type SignUpFormData = z.infer<ReturnType<typeof createSignUpSchema>>;

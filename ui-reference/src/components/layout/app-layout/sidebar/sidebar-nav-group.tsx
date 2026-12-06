@@ -34,7 +34,7 @@ export default function SidebarNavGroup({
     <SidebarGroup className="p-0">
       <SidebarGroupLabel
         className={cn(
-          "mb-4 flex h-auto p-0 text-xs leading-5 text-gray-400 uppercase",
+          "mb-4 flex h-auto p-0 text-xs leading-5 text-violet-700/75 uppercase",
           !showContent ? "xl:justify-center" : "justify-start",
         )}
       >

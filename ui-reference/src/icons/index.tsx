@@ -96,6 +96,7 @@ export { LayoutIcon } from "./layout";
 export { LayoutGridIcon } from "./layout-grid";
 export { LikeIcon } from "./like";
 export { LinkIcon } from "./link";
+export { LineChartIcon } from "./line-chart";
 export { LinkedinIcon } from "./linkedin";
 export { ListIcon } from "./list";
 export { LockIcon } from "./lock";

@@ -1,13 +1,14 @@
 import { z } from "zod";
+import type { Translator } from "@/i18n";
 
-export const signInSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email is required")
-    .email("Please enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-  keepLoggedIn: z.boolean().optional(),
-});
+export const createSignInSchema = (t: Translator) =>
+  z.object({
+    email: z
+      .string()
+      .trim()
+      .min(1, t("emailRequired"))
+      .email(t("invalidEmail")),
+    password: z.string().min(1, t("passwordRequired")),
+  });
 
-export type SignInFormData = z.infer<typeof signInSchema>;
+export type SignInFormData = z.infer<ReturnType<typeof createSignInSchema>>;

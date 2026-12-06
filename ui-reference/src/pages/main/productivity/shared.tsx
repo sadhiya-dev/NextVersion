@@ -9,7 +9,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/utils";
-import type { Category, Priority } from "@/features/productivity/types";
+import {
+  categories,
+  goalCategories,
+  type Category,
+  type GoalCategory,
+  type Priority,
+} from "@/features/productivity/types";
 import { useTranslations } from "@/i18n";
 import { PlusIcon } from "@/icons";
 import type { FormEvent, ReactNode } from "react";
@@ -46,20 +52,26 @@ export function PageHeading({
   );
 }
 
-const categoryColors: Record<Category, string> = {
+const categoryColors: Record<GoalCategory, string> = {
   Health:
     "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
+  Fitness:
+    "bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/20",
   Career:
     "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/20",
   Learning:
     "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/20",
+  Finance:
+    "bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-500/20",
   Lifestyle:
     "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20",
+  "Personal Growth":
+    "bg-pink-50 text-pink-700 ring-pink-200 dark:bg-pink-500/10 dark:text-pink-300 dark:ring-pink-500/20",
   Other:
     "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-500/10 dark:text-slate-300 dark:ring-slate-500/20",
 };
 
-export function CategoryBadge({ category }: { category: Category }) {
+export function CategoryBadge({ category }: { category: GoalCategory }) {
   const t = useTranslations("nextversion.categories");
   return (
     <span
@@ -68,7 +80,7 @@ export function CategoryBadge({ category }: { category: Category }) {
         categoryColors[category],
       )}
     >
-      {t(category.toLowerCase())}
+      {t(category.toLowerCase().replace(" ", ""))}
     </span>
   );
 }
@@ -179,7 +191,7 @@ export function FormDialog({
   const t = useTranslations("nextversion.common");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <form onSubmit={onSubmit} className="space-y-5">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -216,6 +228,7 @@ export function TextField({
   maxLength = 100,
   min,
   max,
+  step,
 }: {
   label: string;
   value: string;
@@ -225,6 +238,7 @@ export function TextField({
   maxLength?: number;
   min?: number;
   max?: number;
+  step?: number | "any";
 }) {
   return (
     <label className="block space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -237,6 +251,7 @@ export function TextField({
         maxLength={maxLength}
         min={min}
         max={max}
+        step={step}
         className="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-violet-400 focus:ring-3 focus:ring-violet-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       />
     </label>
@@ -282,13 +297,37 @@ export function CategorySelect({
         onChange={(event) => onChange(event.target.value as Category)}
         className="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-violet-400 focus:ring-3 focus:ring-violet-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       >
-        {(["Health", "Career", "Learning", "Lifestyle", "Other"] as const).map(
-          (category) => (
-            <option key={category} value={category}>
-              {t(`categories.${category.toLowerCase()}`)}
-            </option>
-          ),
-        )}
+        {categories.map((category) => (
+          <option key={category} value={category}>
+            {t(`categories.${category.toLowerCase().replace(" ", "")}`)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function GoalCategorySelect({
+  value,
+  onChange,
+}: {
+  value: GoalCategory;
+  onChange: (value: GoalCategory) => void;
+}) {
+  const t = useTranslations("nextversion");
+  return (
+    <label className="block space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
+      {t("common.category")}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value as GoalCategory)}
+        className="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-violet-400 focus:ring-3 focus:ring-violet-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+      >
+        {goalCategories.map((category) => (
+          <option key={category} value={category}>
+            {t(`categories.${category.toLowerCase().replace(" ", "")}`)}
+          </option>
+        ))}
       </select>
     </label>
   );

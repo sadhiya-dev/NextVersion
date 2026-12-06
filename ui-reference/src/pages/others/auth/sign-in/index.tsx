@@ -1,47 +1,45 @@
-import { Link } from "react-router";
-import { ChevronLeftIcon } from "@/icons";
-import { cn } from "@/utils";
+import { Link, useLocation } from "react-router";
+import { useTranslations } from "@/i18n";
 import AuthDivider from "../divider";
+import GoogleSignIn from "../google-sign-in";
 import SignInFormFields from "./form";
 import SignInHeader from "./header";
-import { SocialButtons } from "./social-button";
 
 export default function SignIn() {
+  const t = useTranslations("auth");
+  const { state } = useLocation();
+  const registrationProcessed =
+    typeof state === "object" &&
+    state !== null &&
+    "registrationProcessed" in state &&
+    state.registrationProcessed === true;
+
   return (
-    <div className={cn("flex w-full flex-1 flex-col lg:w-1/2")}>
-      <div className="mx-auto mb-5 w-full max-w-md sm:pt-10">
-        <Link
-          to="/"
-          className="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+    <section className="w-full" aria-labelledby="auth-title">
+      <SignInHeader />
+      {registrationProcessed && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800"
         >
-          <ChevronLeftIcon className="rtl:rotate-180" />
-          Back to dashboard
-        </Link>
+          {t("registrationProcessed")}
+        </p>
+      )}
+      <GoogleSignIn />
+      <AuthDivider label={t("or")} className="py-2 sm:py-3" />
+      <SignInFormFields />
+
+      <div className="mt-6 text-center text-base text-[#202644]">
+        <p>
+          {t("needAccount")}{" "}
+          <Link
+            to="/signup"
+            className="ms-2 font-semibold text-[#761ff0] hover:text-[#5d13ca]"
+          >
+            {t("createAccount")}
+          </Link>
+        </p>
       </div>
-
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <div>
-          <SignInHeader />
-
-          <div>
-            <SocialButtons />
-            <AuthDivider />
-            <SignInFormFields />
-
-            <div className="mt-5">
-              <p className="text-center text-sm font-normal text-gray-700 sm:text-start dark:text-gray-400">
-                Don&apos;t have an account?{" "}
-                <Link
-                  to="/signup"
-                  className="text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                >
-                  Sign Up
-                </Link>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

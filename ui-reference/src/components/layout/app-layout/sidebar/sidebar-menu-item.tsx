@@ -48,15 +48,18 @@ export default function SidebarMenuItem({
           <CollapsibleTrigger
             className={cn(
               "group menu-item cursor-pointer",
-              isItemActive ? "menu-item-active" : "menu-item-inactive",
+              isItemActive
+                ? "bg-violet-200/90 text-violet-950 shadow-sm hover:bg-violet-200"
+                : "text-violet-900 hover:bg-violet-100/80 hover:text-violet-950",
+              "transition-colors duration-200",
               !showContent ? "lg:justify-center" : "lg:justify-start",
             )}
           >
             <span
               className={cn(
                 isItemActive
-                  ? "menu-item-icon-active"
-                  : "menu-item-icon-inactive",
+                  ? "text-violet-950"
+                  : "text-violet-800 group-hover:text-violet-950",
               )}
             >
               {nav.icon}
@@ -108,14 +111,17 @@ export default function SidebarMenuItem({
             target={nav.target}
             className={cn(
               "group menu-item",
-              isItemActive ? "menu-item-active" : "menu-item-inactive",
+              isItemActive
+                ? "bg-violet-200/90 text-violet-950 shadow-sm hover:bg-violet-200"
+                : "text-violet-900 hover:bg-violet-100/80 hover:text-violet-950",
+              "transition-colors duration-200",
             )}
           >
             <span
               className={cn(
                 isItemActive
-                  ? "menu-item-icon-active"
-                  : "menu-item-icon-inactive",
+                  ? "text-violet-950"
+                  : "text-violet-800 group-hover:text-violet-950",
               )}
             >
               {nav.icon}

@@ -1,128 +1,121 @@
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { EyeCloseIcon, EyeIcon } from "@/icons";
+  ArrowRightIcon,
+  EnvelopeIcon,
+  EyeCloseIcon,
+  EyeIcon,
+  LockIcon,
+} from "@/icons";
+import { useAuth } from "@/hooks/use-auth";
+import { useTranslations } from "@/i18n";
+import { getApiErrorMessage } from "@/services/auth-api";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Link } from "react-router";
-import { signInSchema, type SignInFormData } from "./schema";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { createSignInSchema, type SignInFormData } from "./schema";
 
 export default function SignInFormFields() {
   const [showPassword, setShowPassword] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { signIn } = useAuth();
+  const t = useTranslations("auth");
+  const navigate = useNavigate();
+  const signInSchema = useMemo(() => createSignInSchema(t), [t]);
 
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors, isSubmitting },
   } = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
       email: "",
       password: "",
-      keepLoggedIn: false,
     },
     mode: "onTouched",
   });
 
-  const handleFormSubmit = async (_data: SignInFormData) => {
-    // handle submit action
+  const handleFormSubmit = async (data: SignInFormData) => {
+    setSubmitError(null);
+    try {
+      await signIn({ email: data.email, password: data.password });
+      await navigate("/", { replace: true });
+    } catch (error) {
+      setSubmitError(getApiErrorMessage(error, t("loginFailed")));
+    }
   };
 
   return (
     <form
       onSubmit={handleSubmit(handleFormSubmit)}
-      className="space-y-5"
+      className="space-y-3.5"
       noValidate
     >
       <Field data-invalid={Boolean(errors.email)}>
-        <FieldLabel className="mb-1.5 block">
-          Email <span className="text-red-500">*</span>
-        </FieldLabel>
-        <Input
-          {...register("email")}
-          type="email"
-          placeholder="info@gmail.com"
-          aria-invalid={errors.email ? "true" : undefined}
-        />
+        <FieldLabel className="sr-only">{t("emailAddress")}</FieldLabel>
+        <div className="relative">
+          <EnvelopeIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute start-4 top-1/2 z-10 size-5 -translate-y-1/2 text-[#505775]"
+          />
+          <Input
+            {...register("email")}
+            className="h-[50px] rounded-[15px] border-[#d9d4e9] bg-white/70 ps-14 pe-4 text-base text-[#202644] shadow-none placeholder:text-[#525875] focus:border-[#9b54ff] focus:ring-2 focus:ring-[#9b54ff]/15"
+            type="email"
+            autoComplete="email"
+            placeholder={t("emailAddress")}
+            aria-invalid={errors.email ? "true" : undefined}
+          />
+        </div>
         <FieldError errors={[errors.email]} />
       </Field>
 
       <Field data-invalid={Boolean(errors.password)}>
-        <FieldLabel className="mb-1.5 block">
-          Password <span className="text-red-500">*</span>
-        </FieldLabel>
-        <InputGroup>
-          <InputGroupInput
+        <FieldLabel className="sr-only">{t("password")}</FieldLabel>
+        <div className="relative">
+          <LockIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute start-4 top-1/2 z-10 size-5 -translate-y-1/2 text-[#505775]"
+          />
+          <Input
             {...register("password")}
+            className="h-[50px] rounded-[15px] border-[#d9d4e9] bg-white/70 ps-14 pe-12 text-base text-[#202644] shadow-none placeholder:text-[#525875] focus:border-[#9b54ff] focus:ring-2 focus:ring-[#9b54ff]/15"
             type={showPassword ? "text" : "password"}
-            placeholder="Enter your password"
+            autoComplete="current-password"
+            placeholder={t("password")}
             aria-invalid={errors.password ? "true" : undefined}
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              size="icon-xs"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="text-gray-500 dark:text-gray-400"
-            >
-              {showPassword ? (
-                <EyeIcon className="text-current" />
-              ) : (
-                <EyeCloseIcon className="text-current" />
-              )}
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+          <button
+            type="button"
+            onClick={() => setShowPassword((visible) => !visible)}
+            aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+            className="absolute inset-y-0 end-3 inline-flex items-center text-[#505775] outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            {showPassword ? <EyeIcon /> : <EyeCloseIcon />}
+          </button>
+        </div>
         <FieldError errors={[errors.password]} />
       </Field>
 
-      <div className="flex items-center justify-between">
-        <Field orientation="horizontal" className="w-auto items-center gap-3">
-          <Controller
-            control={control}
-            name="keepLoggedIn"
-            render={({ field }) => (
-              <Checkbox
-                id="keep-logged-in"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-              />
-            )}
-          />
-          <FieldLabel
-            htmlFor="keep-logged-in"
-            className="text-theme-sm block cursor-pointer font-normal text-gray-700 dark:text-gray-400"
-          >
-            Keep me logged in
-          </FieldLabel>
-        </Field>
-        <Link
-          to="/reset-password"
-          className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
+      {submitError && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
-          Forgot password?
-        </Link>
-      </div>
-
-      <div>
-        <Button
-          className="w-full"
-          size="lg"
-          type="submit"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Signing In..." : "Sign In"}
-        </Button>
-      </div>
+          {submitError}
+        </p>
+      )}
+      <Button
+        className="h-[56px] w-full justify-center gap-3 rounded-[15px] bg-gradient-to-r from-[#9144ff] to-[#5316dd] text-[19px] font-semibold text-white shadow-[0_8px_18px_rgba(87,34,205,0.2)] hover:from-[#8235f2] hover:to-[#4810cb] disabled:opacity-60"
+        type="submit"
+        disabled={isSubmitting}
+      >
+        {isSubmitting ? t("signingIn") : t("signIn")}
+        <ArrowRightIcon className="size-6" aria-hidden="true" />
+      </Button>
     </form>
   );
 }
